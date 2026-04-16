@@ -84,7 +84,21 @@ install_systemd_unit() {
     mkdir -p "$(dirname "$TARGET_UNIT")"
     install -m 0644 "$SCRIPT_DIR/systemd/ydotoold.service" "$TARGET_UNIT"
     systemctl --user daemon-reload
+
+    # Clear any existing ydotoold before (re)starting: systemctl stops the
+    # systemd-managed one, pkill catches orphans from prior sessions that
+    # would otherwise hold the socket and make the new unit crash-loop on
+    # "Another ydotoold is running with the same socket."
+    systemctl --user stop ydotoold.service 2>/dev/null || true
+    pkill -u "$USER" -x ydotoold 2>/dev/null || true
+    sleep 0.3
+
     systemctl --user enable --now ydotoold.service >/dev/null
+    # Give the daemon a moment to bind its socket before we assert success.
+    for _ in 1 2 3 4 5; do
+        systemctl --user is-active --quiet ydotoold.service && break
+        sleep 0.2
+    done
     if systemctl --user is-active --quiet ydotoold.service; then
         step "ydotoold.service enabled and running"
     else

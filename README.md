@@ -96,6 +96,9 @@ The installer appends a new entry to `org.gnome.settings-daemon.plugins.media-ke
 - Your user isn't in the `input` group, or you haven't re-logged-in since adding yourself. Run `groups` to verify.
 - Try `ydotool type "hello"` in a terminal to isolate — if that fails, `ydotoold` isn't working.
 
+**`ydotoold.service` stuck in `activating (auto-restart)` with `error: Another ydotoold is running with the same socket`.**
+- An orphan `ydotoold` from a previous session is holding the socket. The installer now cleans this up automatically on re-run, but you can also fix it manually: `pkill -u "$USER" -x ydotoold && systemctl --user restart ydotoold`.
+
 **"Recording…" notification appears but transcription doesn't start.**
 - Check `~/.local/share/com.pais.handy/logs/handy.log` for errors.
 - Make sure Handy is running: `pgrep -a handy`.
