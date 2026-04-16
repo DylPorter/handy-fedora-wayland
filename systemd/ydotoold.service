@@ -1,0 +1,11 @@
+[Unit]
+Description=ydotoold - ydotool daemon (user session)
+Documentation=man:ydotoold(8)
+
+[Service]
+ExecStart=/usr/bin/ydotoold
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target
