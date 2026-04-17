@@ -66,6 +66,42 @@ Handy itself manages its own autostart via its settings panel ("Launch on startu
 
 Removes the toggle script, the systemd user unit, and the GNOME keybinding. Leaves Handy and `ydotool` packages alone.
 
+## Optional: streaming transcription (build from fork)
+
+Upstream Handy transcribes *after* you release the hotkey — a long dictation means waiting for the whole clip to process. [PR #1173](https://github.com/cjpais/Handy/pull/1173) adds VAD-chunked live streaming (text pastes as you talk), but it's stalled behind an upstream feature freeze as of April 2026.
+
+If you want streaming today, build from the fork at [DylPorter/Handy](https://github.com/DylPorter/Handy), which has PR #1173 rebased onto latest main:
+
+```bash
+# Extra build dep on Fedora (beyond the usual webkit2gtk/gtk3/etc.)
+sudo dnf install -y gtk-layer-shell-devel
+
+# Clone, build, install
+git clone https://github.com/DylPorter/Handy.git ~/Handy-streaming
+cd ~/Handy-streaming
+git checkout streaming-rebase
+npm install --ignore-scripts
+
+# The Tauri config calls `bun`; swap to npm if you don't have bun installed:
+sed -i 's|bun run |npm run |g' src-tauri/tauri.conf.json
+
+# Generate TypeScript bindings (runs the debug binary briefly so tauri-specta
+# can write src/bindings.ts, then exits)
+(cd src-tauri && cargo build && timeout 5 ./target/debug/handy || true)
+
+# Build the RPM
+npm run tauri build
+
+# Install
+sudo dnf install -y src-tauri/target/release/bundle/rpm/Handy-*.x86_64.rpm
+```
+
+Then restart Handy and go to **Settings → Advanced → Transcription Mode**. `Stream` (VAD-chunked, live paste) is the most useful setting for long dictations. `Realtime` uses fixed-duration chunks (faster first-chunk latency, more boundary errors). `Standard` keeps the original behavior.
+
+Accuracy caveat: Whisper is fundamentally non-streaming, so chunked modes lose a little cross-sentence context. VAD-chunking at natural pauses minimizes this. If you can tolerate the tradeoff, the UX win on long recordings is significant.
+
+
+
 ## How it works
 
 ### `handy-toggle.sh`
